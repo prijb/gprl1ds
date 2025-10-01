@@ -320,7 +320,7 @@ if __name__ == "__main__":
     axs[0].text(0.60, 0.90, f"Background only fit", transform=axs[0].transAxes, fontsize=14)
     axs[0].text(0.60, 0.85, f"RBF Kernel params: l={fit_params_rbf[1]:.2f}, var={fit_params_rbf[0]:.2f}", transform=axs[0].transAxes, fontsize=14)  
     axs[0].text(0.60, 0.80, f"$\\chi^2/ndof=${chi2_rbf:.2f}/{ndof_rbf}={chi2_rbf/ndof_rbf:.2f}", transform=axs[0].transAxes, fontsize=14)
-    hep.cms.label(data=True, llabel="Private Work", rlabel=r"GPR", ax=axs[0])
+    hep.cms.label(data=True, llabel="Private Work", rlabel=r"GPR Toy Data", ax=axs[0])
     # Pull plot
     pull_rbf = (y_fit - yp_rbf)/np.sqrt(yp_err_rbf**2 + dy_fit**2)
     axs[1].bar(x_fit, pull_rbf, width=x_edges_fit[1:] - x_edges_fit[:-1], color='blue', alpha=0.5, label='Pulls')
