@@ -1,0 +1,90 @@
+data:
+  hist_name: 'mjj_jec'
+  rebin: 5
+
+# Signal properties
+signal:
+  mass: 350 
+  xs: 500.0
+  lumi: 456.0
+  inject: 0
+
+fit_settings:
+  range: [150, 700] # If null, just fit over the whole range
+
+  r: 1 # Overrides assumption of 1
+
+  scale_data: True # Scale data to pb/GeV units
+
+  # Description of background functions (make sure variables are declared in order called)
+  background_function: 'mod_exp_simpson'
+  #background_function: null
+
+  mod_exp:
+    init:
+      p0: 1000.0
+      p1: -210.0
+      p2: 1.18
+      p3: 6.8
+      p4: 85.0
+    bounds:
+      p0: [null, null]
+      p1: [-300.0, -100.0]
+      p2: [0.7, 5.0]
+      p3: [1.0, 20.0]
+      p4: [0.0, 200.0]
+
+  poly_ext:
+    init:
+      p0: 1.0
+      p1: 50.0
+      p2: 2.0
+      p3: 0.1
+      p4: -10.0
+    bounds:
+      p0: [null, null]
+      p1: [null, null]
+      p2: [null, null]
+      p3: [null, null]
+      p4: [null, null]
+
+  dijet:
+    init:
+      p0: 1.0
+      p1: 9.5
+      p2: 4.5
+      p3: -0.3
+      p4: -0.08
+    bounds:
+      p0: [null, null]
+      p1: [5, 15]
+      p2: [3, 7]
+      p3: [-1, 1]
+      p4: [-1, 1]
+
+kernel_settings:
+  kernel: 'exponentiated_quadratic' 
+
+  # Kernel description (make sure variables are declared in order called)
+  exponentiated_quadratic: &exponentiated_quadratic
+    init:
+      variance: 1.0e+3
+      length_scale: 5.0
+    bounds:
+      variance: [1.0, null]
+      length_scale: [1.0, 50.0]
+  
+  Gibbs: &Gibbs
+    init:
+      variance: 1.0e+3
+      a: 1.0e+3
+      b: 0.1
+      c: 20.0
+      d: 0.1
+
+    bounds:
+      variance: [1.0, null]
+      a: [1.0, null]
+      b: [1.0e-4, null]
+      c: [5.0, 50.0]
+      d: [1.0e-4, null]
