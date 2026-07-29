@@ -1,12 +1,12 @@
 data:
-  hist_name: 'mjj_jec'
-  rebin: 5
+  hist_name: 'mjj'
+  rebin: 1
 
 # Signal properties
 signal:
-  mass: 350 
-  xs: 500.0
-  lumi: 456.0
+  mass: 250 
+  xs: 1000.0
+  lumi: 228
   inject: 0
 
 fit_settings:
@@ -17,22 +17,22 @@ fit_settings:
   scale_data: True # Scale data to pb/GeV units
 
   # Description of background functions (make sure variables are declared in order called)
-  background_function: 'mod_exp_simpson'
+  background_function: 'mod_exp'
   #background_function: null
 
   mod_exp:
     init:
       p0: 1000.0
-      p1: -210.0
-      p2: 1.18
-      p3: 6.8
-      p4: 85.0
+      p1: -160.0
+      p2: 1.0
+      p3: 8.0
+      p4: 120.0
     bounds:
       p0: [null, null]
-      p1: [-300.0, -100.0]
-      p2: [0.7, 5.0]
-      p3: [1.0, 20.0]
-      p4: [0.0, 200.0]
+      p1: [-300.0, -50.0]
+      p2: [0.5, 3.0]
+      p3: [5.0, 20.0]
+      p4: [50.0, 200.0]
 
   poly_ext:
     init:
@@ -69,10 +69,10 @@ kernel_settings:
   exponentiated_quadratic: &exponentiated_quadratic
     init:
       variance: 1.0e+3
-      length_scale: 5.0
+      length_scale: 10.0
     bounds:
       variance: [1.0, null]
-      length_scale: [1.0, 50.0]
+      length_scale: [1.0, 200.0]
   
   Gibbs: &Gibbs
     init:

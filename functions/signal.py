@@ -22,7 +22,7 @@ def CB_pdf(x, a, mu, sigma, n, alpha):
     y[ind_0] = np.exp(- 0.5 * t[ind_0]**2)
     y[ind_1] = np.exp(- 0.5 * alpha**2)  * (alpha / n   * (n / alpha   - alpha  - t[ind_1]))**(-n)
 
-    y = y / np.trapz(y=y, x=x)
+    y = y / np.trapezoid(y=y, x=x)
     
     return a * y
 
@@ -55,7 +55,7 @@ def CB_pdf_jax(params, x):
         core,
     )
 
-    y = y / np.trapz(y=y, x=x)
+    y = y / np.trapezoid(y=y, x=x)
 
     return a*y
 
@@ -78,7 +78,7 @@ def DSCB_pdf(x, a, mu, sigma, n_low, alpha_low, n_high, alpha_high):
     y[ind_1] = np.exp(- 0.5 * alpha_low**2)  * (alpha_low / n_low   * (n_low / alpha_low   - alpha_low  - t[ind_1]))**(-n_low)
     y[ind_2] = np.exp(- 0.5 * alpha_high**2) * (alpha_high / n_high * (n_high / alpha_high - alpha_high + t[ind_2]))**(-n_high)
     
-    y = y / np.trapz(y=y, x=x)
+    y = y / np.trapezoid(y=y, x=x)
 
     return a * y
 
@@ -117,7 +117,7 @@ def DSCB_pdf_jax(params, x):
         jnp.where(t > alpha_high, tail_high, core),
     )
 
-    y = y / np.trapz(y=y, x=x)
+    y = y / np.trapezoid(y=y, x=x)
 
     return a*y
 

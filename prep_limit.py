@@ -89,8 +89,8 @@ def gp_lml(params, x, y, noise, bkg_func, n_bkg_params, sig_func, n_sig_params, 
     if sign <= 0:
         return np.inf
     alpha = scipy.linalg.solve(K11, YFIT, assume_a='pos')
-    quad = YFIT.T @ alpha
-    return float(2.0 * (0.5 * quad + 0.5 * K11_logdet + 0.5 * Y.shape[0] * np.log(2*np.pi)))
+    quad = (YFIT.T @ alpha).item()
+    return (2.0 * (0.5 * quad + 0.5 * K11_logdet + 0.5 * Y.shape[0] * np.log(2*np.pi)))
 
 ############### Sampling #############
 # Sample the GP
@@ -208,7 +208,7 @@ if (config["signal"]["inject"] != 0):
 
 fig, ax = plt.subplots()
 ax.plot(x, y_sig, label="Signal spline", color="red")
-ax.set_xlabel("Mass [GeV]")
+ax.set_xlabel(r"$m_{jj}$ [GeV]")
 ax.set_ylabel(f"Events/{dx} GeV")
 ax.set_xlim(x_edges[0], x_edges[-1])
 ax.set_ylim(0, None)
@@ -231,7 +231,7 @@ if bkg_func_name is not None:
     # Recalculate norm
     print(f"Starting with p0 of {params_bkg['p0']}")
     params_bkg["p0"] = 1.0
-    norm_factor_start = 1/(np.trapz(bkg_func(x, **params_bkg), x=x))
+    norm_factor_start = 1/(np.trapezoid(bkg_func(x, **params_bkg), x=x))
     print(f"p0 is {norm_factor_start:.3e} for unit area for initial parameters, multiplying by integral {np.sum(y):.3e} to get p0 guess of {norm_factor_start*np.sum(y):.3e}")
     params_bkg["p0"] = norm_factor_start*np.sum(y)
     bounds_bkg["p0"] = [0.0, 10.0*params_bkg["p0"]]
@@ -293,7 +293,7 @@ if bkg_func_name is not None:
     pulls_den = dy
     pulls = pulls_num / pulls_den
     axs[1].bar(x, pulls, width=bar_widths, color='blue', alpha=0.5, label='Pulls')
-    axs[1].set_xlabel("Mass [GeV]")
+    axs[1].set_xlabel(r"$m_{jj}$ [GeV]")
     axs[1].set_ylabel("Pulls")
     axs[1].axhline(0, color='black', linestyle='--')
     axs[1].set_ylim(-5, 5)
@@ -304,7 +304,7 @@ if bkg_func_name is not None:
     fig, ax = plt.subplots()
     hep.histplot(y - y_fit_bkg, bins=x_edges, yerr=dy, ax=ax, label=f"Data", histtype='errorbar', color='black', density=False)
     ax.fill_between(x, y_bkg_lo - y_fit_bkg, y_bkg_hi - y_fit_bkg, alpha=0.5, color='blue', label='68% CL from sampling')
-    ax.set_xlabel("Mass [GeV]")
+    ax.set_xlabel(r"$m_{jj}$ [GeV]")
     ax.set_ylabel(f"Residuals/{dx} GeV")
     ax.set_xlim(x_edges[0], x_edges[-1])
     ax.axhline(0, color='black', linestyle='--')
@@ -323,10 +323,12 @@ bounds_kernel = config["kernel_settings"][kernel_func_name]["bounds"]
 if bkg_func_name is not None:
     params = [params_bkg[param_name] for param_name in params_bkg.keys()] + [params_sig[param_name] for param_name in params_sig.keys()] + [params_kernel[param_name] for param_name in params_kernel.keys()] + [1]
     bounds = [bounds_bkg[bound_name] for bound_name in bounds_bkg.keys()] + [bounds_sig[bound_name] for bound_name in bounds_sig.keys()] + [bounds_kernel[bound_name] for bound_name in bounds_kernel.keys()] + [[-20, 20]]
+    # Positive signal strength restriction
     #bounds = [bounds_bkg[bound_name] for bound_name in bounds_bkg.keys()] + [bounds_sig[bound_name] for bound_name in bounds_sig.keys()] + [bounds_kernel[bound_name] for bound_name in bounds_kernel.keys()] + [[0, 20]]
 else:
     params = [params_sig[param_name] for param_name in params_sig.keys()] + [params_kernel[param_name] for param_name in params_kernel.keys()] + [1]
     bounds = [bounds_sig[bound_name] for bound_name in bounds_sig.keys()] + [bounds_kernel[bound_name] for bound_name in bounds_kernel.keys()] + [[-20, 20]]
+    # Positive signal strength restriction
     #bounds = [bounds_sig[bound_name] for bound_name in bounds_sig.keys()] + [bounds_kernel[bound_name] for bound_name in bounds_kernel.keys()] + [[0, 20]]
 
 print("\nFitting GPR with")
@@ -396,7 +398,7 @@ pulls = pulls_num / pulls_den
 axs[1].bar(x, pulls_prefit, width=bar_widths, color='red', alpha=0.5, label='Pulls (param func only)')
 axs[1].bar(x, pulls, width=bar_widths, color='blue', alpha=0.5, label='Pulls (full fit)')
 axs[1].axhline(0, color='black', linestyle='--')
-axs[1].set_xlabel("Mjj")
+axs[1].set_xlabel(r"$m_{jj}$ [GeV]")
 axs[1].set_ylabel("Pulls")
 axs[1].set_ylim(-5, 5)
 axs[1].legend(fontsize=16)
@@ -404,15 +406,18 @@ hep.cms.label(data=True, llabel="Private Work", rlabel=r"Level-1 Scouting", ax=a
 plt.savefig(f"{plot_dir}/postfit_residual_pulls.png")
 
 # Plot postfit (pulls)
+# Set ylim min based on signal size
+max_mag_sig = np.max(np.abs(y_fit_sig))
 fig, axs = plt.subplots(2, 1, gridspec_kw=dict(height_ratios=[2, 1], hspace=0.1), sharex=True)
 hep.histplot(y, bins=x_edges, yerr=dy, ax=axs[0], label=f"Data", histtype='errorbar', color='black', density=False)
 axs[0].plot(x, yp_bkg, label="Background prediction", color='blue', zorder=10)
 axs[0].plot(x, y_fit_sig, label=f"Signal (r={fit_params[-1]:.2f}+/-{fit_params_err[-1]:.3f})", color='red')
 axs[0].fill_between(x, yp_bkg-yp_err, yp_bkg+yp_err, alpha=0.5, color='blue')
-axs[0].text(0.55, 0.85, f"$\chi^{2}/ndf$: {chi2:.2f}/{ndf} = {chi2/ndf:.2f}", fontsize=16, transform=axs[0].transAxes)
+axs[0].text(0.55, 0.65, f"$\chi^{2}/ndf$: {chi2:.2f}/{ndf} = {chi2/ndf:.2f}", fontsize=16, transform=axs[0].transAxes)
 axs[0].set_xlabel("")
 axs[0].set_ylabel(f"Events/{dx} GeV")
 axs[0].set_xlim(x_edges[0], x_edges[-1])
+axs[0].set_ylim(0.1*max_mag_sig, None)
 axs[0].set_yscale('log')
 axs[0].legend()
 # Pulls
@@ -425,7 +430,7 @@ pulls_param = (y - y_fit_bkg)/dy
 axs[1].bar(x, pulls_param, width=bar_widths, color='red', alpha=0.5, label='Pulls (bkg func only)')
 axs[1].bar(x, pulls, width=bar_widths, color='blue', alpha=0.5, label='Pulls')
 axs[1].axhline(0, color='black', linestyle='--')
-axs[1].set_xlabel("Mjj")
+axs[1].set_xlabel(r"$m_{jj}$ [GeV]")
 axs[1].set_ylabel("Pulls")
 axs[1].set_ylim(-5, 5)
 axs[1].legend(fontsize=16)
@@ -433,16 +438,16 @@ hep.cms.label(data=True, llabel="Private Work", rlabel=r"Level-1 Scouting", ax=a
 plt.savefig(f"{plot_dir}/postfit_pulls.png")
 
 # Plot postfit (Residuals with signal overlaid)
-max_mag_sig = np.max(np.abs(y_fit_sig))
 fig, axs = plt.subplots(2, 1, gridspec_kw=dict(height_ratios=[3, 1], hspace=0.1), sharex=True)
 hep.histplot(y, bins=x_edges, yerr=dy, ax=axs[0], label=f"Data", histtype='errorbar', color='black', density=False)
 axs[0].plot(x, yp_bkg, label="Background prediction", color='blue', zorder=10)
 axs[0].plot(x, y_fit_sig, label=f"Signal (r={fit_params[-1]:.2f}+/-{fit_params_err[-1]:.3f})", color='red')
 axs[0].fill_between(x, yp_bkg-yp_err, yp_bkg+yp_err, alpha=0.5, color='blue')
-axs[0].text(0.55, 0.85, f"$\chi^{2}/ndf$: {chi2:.2f}/{ndf} = {chi2/ndf:.2f}", fontsize=16, transform=axs[0].transAxes)
+axs[0].text(0.55, 0.65, f"$\chi^{2}/ndf$: {chi2:.2f}/{ndf} = {chi2/ndf:.2f}", fontsize=16, transform=axs[0].transAxes)
 axs[0].set_xlabel("")
 axs[0].set_ylabel(f"Events/{dx} GeV")
 axs[0].set_xlim(x_edges[0], x_edges[-1])
+axs[0].set_ylim(0.1*max_mag_sig, None)
 axs[0].set_yscale('log')
 axs[0].legend()
 # Pulls
@@ -451,7 +456,7 @@ resid = y - yp_bkg
 axs[1].axhline(0, color='black', linestyle='--', lw=1)
 hep.histplot(resid, bins=x_edges, yerr=np.sqrt(dy**2 + yp_err**2), ax=axs[1], histtype='errorbar', color='black', density=False)
 hep.histplot(y_fit_sig, bins=x_edges, ax=axs[1], label=f"Signal (r={fit_params[-1]:.2f}+/-{fit_params_err[-1]:.3f})", histtype='step', color='red', density=False)
-axs[1].set_xlabel("Mjj")
+axs[1].set_xlabel(r"$m_{jj}$ [GeV]")
 axs[1].set_ylabel("Residuals")
 axs[1].set_ylim(-3*max_mag_sig, 3*max_mag_sig)
 hep.cms.label(data=True, llabel="Private Work", rlabel=r"Level-1 Scouting", ax=axs[0])
@@ -473,7 +478,7 @@ axs[1].stairs(err_ratio, edges=x_edges, baseline=0, color="red")
 axs[1].stairs(-err_ratio, edges=x_edges, baseline=0, color="blue")
 axs[1].errorbar(x, (y - yp_tot)/yp_tot, yerr=dy/yp_tot, color="black", fmt="o")
 axs[1].axhline(0, color='black', linestyle='--')
-axs[1].set_xlabel("Mjj")
+axs[1].set_xlabel(r"$m_{jj}$ [GeV]")
 axs[1].set_ylabel("(Data - Pred)/Pred")
 hep.cms.label(data=True, llabel="Private Work", rlabel=r"Level-1 Scouting", ax=axs[0])
 plt.savefig(f"{plot_dir}/postfit_ratio.png")
@@ -488,6 +493,7 @@ ax.set_yscale("log")
 ax.legend()
 hep.cms.label(data=True, llabel="Private Work", rlabel=r"Level-1 Scouting", ax=ax)
 plt.savefig(f"{plot_dir}/postfit_uncert.png")
+
 
 # Covariance sampling from postfit
 param_names = list(fit_params_minuit.parameters)
@@ -550,7 +556,7 @@ axs[1].stairs((y_fit_hi - y_fit_mean)/y_fit_mean, edges=x_edges, baseline=0, col
 axs[1].stairs((y_fit_lo - y_fit_mean)/y_fit_mean, edges=x_edges, baseline=0, color="blue")
 axs[1].errorbar(x, (y - y_fit_mean)/y_fit_mean, yerr=dy/y_fit_mean, color="black", fmt="o")
 axs[1].axhline(0, color='black', linestyle='--')
-axs[1].set_xlabel("Mjj")
+axs[1].set_xlabel(r"$m_{jj}$ [GeV]")
 axs[1].set_ylabel("(Data - Pred)/Pred")
 hep.cms.label(data=True, llabel="Private Work", rlabel=r"Level-1 Scouting", ax=axs[0])
 plt.savefig(f"{plot_dir}/postfit_ratio_sample.png")
